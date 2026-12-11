@@ -1,64 +1,147 @@
 <!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#132331"><meta name="description" content="絵を見比べて落としものを持ち主に届ける、３問の小さなパズル。">
-<title>夜の落としもの屋</title>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101518"><meta name="description" content="閉館後の美術館。2つの監視映像から、人物の位置を特定する推理パズル。"><title>死角｜閉館後の美術館</title>
 <style>
-:root{color-scheme:dark;--paper:#f5ecd6;--ink:#142835;--cream:#ffefca;--gold:#f5bc77;--quiet:#c2d7d8;--line:#587782;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}*{box-sizing:border-box}
-body{margin:0;color:var(--cream);background:radial-gradient(ellipse at 50% -10%,#2d4c56,#152632 53%,#0c1924);min-height:100vh}main{max-width:540px;margin:auto;padding:22px 18px 34px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}.label{font-size:10px;letter-spacing:.2em;font-weight:800;color:var(--gold)}h1{font-size:clamp(24px,6.2vw,33px);letter-spacing:.04em;margin:3px 0 0;font-family:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff2b6;outline-offset:3px}.reset{background:#233d49;border:1px solid #587782;border-radius:99px;font-size:12px;min-height:44px;padding:0 12px}.street{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#203741;margin-bottom:12px}.street svg{width:100%;display:block;height:78px}.counter{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:7px 12px;font-size:11px;color:var(--quiet);letter-spacing:.09em}.panel{border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;background:#182f3c}.panel h2,.pickhead{font-size:13px;margin:0 0 8px;letter-spacing:.1em}.pickhead{margin:13px 0 7px}.picked{background:var(--paper);color:var(--ink);border:0;border-radius:11px;width:100%;height:110px;display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;padding:6px 14px;box-shadow:inset 0 0 0 3px #d8c8a4}.picked svg{display:block;width:108px;height:94px;flex:none}.picked b{font-size:14px}.picked small{display:block;font-size:11px;margin-top:5px}.picked.back{background:#24434e;color:var(--cream);box-shadow:inset 0 0 0 2px #8a9d94,inset 0 0 0 5px #24434e,inset 0 0 0 6px #657f80}.cover{color:#ffd19b;font-size:29px}.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{border:2px solid transparent;border-radius:13px;background:var(--paper);color:var(--ink);padding:4px 4px 7px;min-width:0;min-height:116px;box-shadow:inset 0 0 0 1px #cdbb96}.card svg{width:100%;max-width:128px;display:block;margin:0 auto}.card strong{font-size:11px;display:block}.card[aria-disabled=true]{cursor:default}.card.wrong{border-color:#db6e60;background:#f4c9b5}.card.right{border-color:#f8c579;background:#ffe4ae;box-shadow:0 0 16px #ffc68055}.card.dim{opacity:.54}.footer{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:9px;padding-top:8px}.status{margin:0;font-size:12px;color:var(--quiet);line-height:1.5}.next{border:1px solid #ffdfa6;border-radius:11px;background:#f4bd78;color:#1c2930;padding:9px 12px;font-size:12px;font-weight:bold;min-height:44px;white-space:nowrap}.next[hidden]{display:none}.hint{font-size:10px;color:var(--quiet);opacity:.9}.end{text-align:center;padding:26px 14px}.end p{font-size:14px;line-height:1.8}.end .next{margin-top:6px}.dot{color:var(--gold)}@media(min-width:500px){main{padding-top:34px}.street svg{height:95px}.picked{height:124px}.card{min-height:127px}.card strong{font-size:13px}}@media(max-width:350px){main{padding:14px 10px}.options{gap:5px}.picked{height:97px}.picked svg{height:79px;width:90px}}
-</style>
-</head>
-<body><main>
-<header><div><div class="label">THE LOST &amp; FOUND / 体験版</div><h1>夜の落としもの屋</h1></div><button class="reset" id="reset">最初から</button></header>
-<section class="street" aria-label="夜の街"><div id="town"></div><div class="counter"><span>夜の商店街</span><span id="progress"></span></div></section>
-<div id="game"></div>
-<div class="hint">音なし・時間制限なし。途中で閉じても続きから遊べます。</div>
-</main>
-<script>
-'use strict';
-const inks={red:'#a33d47',blue:'#245d82',green:'#477151',cream:'#c89d55'};
-const colors={red:'赤',blue:'青',green:'緑',cream:'からし色'};
-const marks={moon:'三日月',leaf:'葉',drop:'しずく',sun:'太陽'};
-const patterns={stars:'星柄',dots:'水玉',stripe:'しま模様'};
-const objectNames={umbrella:'傘',scarf:'マフラー',pouch:'ポーチ'};
-const rounds=[
- {type:'umbrella',item:['red','moon','stars'],options:[['red','leaf','stars','花屋'],['blue','moon','stars','喫茶店'],['red','moon','dots','時計屋']],correct:1,explain:'三日月と星柄が両方そろうのは喫茶店。布の色は手がかりではありません。'},
- {type:'scarf',item:['blue','leaf','stripe'],options:[['red','leaf','stripe','パン屋'],['blue','sun','stripe','花屋'],['green','leaf','dots','本屋']],correct:0,explain:'葉の刺繍としま模様が両方あるのはパン屋のしまい袋です。'},
- {type:'pouch',item:['green','drop','dots'],options:[['green','moon','dots','古道具店'],['blue','drop','stars','時計屋'],['cream','drop','dots','仕立て屋']],correct:2,explain:'しずくと水玉がそろうのは仕立て屋のケースです。'}
-];
-const svg=(s)=>'<svg viewBox="0 0 120 96" aria-hidden="true">'+s+'</svg>';
-function mark(m,x,y,z=1){const paths={moon:'<path d="M6 -8A10 10 0 1 0 9 5A8 8 0 0 1 6 -8Z"/>',leaf:'<path d="M-8 7Q-12 -8 9 -9Q12 10 -8 7Z"/><path d="M-8 8L4 -4" fill="none" stroke="#f5d58f" stroke-width="1.5"/>',drop:'<path d="M0 -11C-3 -5 -9 0 -9 5A9 9 0 0 0 9 5C9 0 3 -5 0 -11Z"/>',sun:'<circle r="5"/><path d="M0 -10V-7M0 7V10M-10 0H-7M7 0H10M-7 -7L-5 -5M5 5L7 7M-7 7L-5 5M7 -7L5 -5" fill="none" stroke="currentColor" stroke-width="1.7"/>'};return '<g transform="translate('+x+' '+y+') scale('+z+')" color="#213743" fill="currentColor">'+paths[m]+'</g>'; }
-function motif(p,x,y){let out='';for(let i=0;i<3;i++){const xx=x+i*11, yy=y+(i%2)*3;out+=p==='stars'?'<path d="M'+xx+' '+(yy-5)+'v10m-5 -5h10" stroke="#fff1b6" stroke-width="1.8" stroke-linecap="round"/>':p==='dots'?'<circle cx="'+xx+'" cy="'+yy+'" r="3" fill="#fff1b6"/>':'<path d="M'+xx+' '+(yy-5)+'l-3 10" stroke="#fff1b6" stroke-width="3" stroke-linecap="round"/>';}return out;}
-function art(type,o,isItem){const [c,m,p]=o, fill=inks[c];let s='<ellipse cx="60" cy="82" rx="45" ry="5" fill="#d6c9ac"/><path d="M14 29l4 -6m78 15l5 -5m-81 39l4 -5m84 -50l3 -4" stroke="#afc0b7" stroke-width="2" stroke-linecap="round"/>'; 
-if(isItem&&type==='umbrella')s+='<path d="M59 32v39q0 13 13 9q6 -2 6 -8" fill="none" stroke="#27414c" stroke-width="4" stroke-linecap="round"/><path d="M20 53Q26 20 59 19q34 1 41 34q-13 -11 -25 0q-15 -11 -30 0q-13 -11 -25 0Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M59 19q-12 9 -14 34m14 -34q13 11 16 34" fill="none" stroke="#fff3d5" stroke-opacity=".43"/>'+motif(p,49,38);
-else if(isItem&&type==='scarf')s+='<path d="M29 30Q64 11 89 32L80 58L62 59L57 76L35 70L39 51L27 51Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M35 70l-5 9m12 -7l-4 9m11 -7l-3 9m10 -7l-3 8" stroke="'+fill+'" stroke-width="3"/>'+motif(p,48,35);
-else if(isItem)s+='<path d="M27 32Q60 22 92 32L99 63Q99 75 86 76H34Q20 76 21 64Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M27 34q35 9 66 0" fill="none" stroke="#f8e1b1" stroke-width="3"/>'+motif(p,49,60);
-else s+='<path d="M23 30l37 -14 37 14v48H23Z" fill="#d4c39f" stroke="#263b43" stroke-width="2"/><path d="M25 34h70" stroke="#263b43" stroke-width="2"/><rect x="36" y="43" width="48" height="20" rx="5" fill="'+fill+'"/>'+motif(p,49,53);
-s+='<circle cx="'+(isItem?87:91)+'" cy="'+(isItem?70:71)+'" r="13" fill="#edc77e" stroke="#273944" stroke-width="1.5"/>'+mark(m,isItem?87:91,isItem?70:71,.82);
-return svg(s);}
-function town(n){let s='<svg viewBox="0 0 500 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="500" height="90" fill="#263f50"/><circle cx="426" cy="18" r="11" fill="#f7d49a"/><circle cx="431" cy="14" r="10" fill="#263f50"/><path d="M20 26h4m50 -13h4m191 11h4m57 -10h4m130 24h4" stroke="#e7c892" stroke-linecap="round"/><path d="M0 75Q105 53 205 73T500 69V90H0Z" fill="#324d58"/>';
-for(let i=0;i<6;i++){const x=18+i*77,y=[39,31,37,28,36,47][i];const active=i<n*2;s+='<path d="M'+x+' 80V'+(y+15)+'l30 -16 29 16v'+(81-y-15)+'Z" fill="'+(i%2?'#375762':'#3c5c66')+'" stroke="#172d3b"/><rect x="'+(x+10)+'" y="'+(y+24)+'" width="12" height="14" rx="2" fill="'+(active?'#ffd688':'#203646')+'"/><rect x="'+(x+36)+'" y="'+(y+24)+'" width="12" height="14" rx="2" fill="'+(active?'#ffd688':'#203646')+'"/>';}
-return s+'<path d="M0 82h500" stroke="#101f2b" stroke-width="7"/></svg>';}
-const key='night-lost-found-sample-v1';
-const initial=()=>({round:0,revealed:false,solved:false});
-let state=initial();
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Number.isInteger(saved.round)&&saved.round>=0&&saved.round<=rounds.length&&typeof saved.revealed==='boolean'&&typeof saved.solved==='boolean')state=saved;}catch(e){}
-function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}}
-const game=document.getElementById('game'),reset=document.getElementById('reset');
-let error=-1;
-function accessible(o){return colors[o[0]]+'、'+marks[o[1]]+'、'+patterns[o[2]];}
-function render(focus){const completed=Math.min(rounds.length,state.round+(state.solved?1:0));
-document.getElementById('town').innerHTML=town(completed);
-document.getElementById('progress').textContent='お届け '+completed+' / '+rounds.length;
-if(state.round===rounds.length){game.innerHTML='<section class="panel end"><div class="label">ALL FOUND</div><h2>街に灯りがともりました</h2><p>3つの落としものが、持ち主のところへ。</p><button class="next" id="again">もう一度遊ぶ</button></section>';document.getElementById('again').onclick=restart;if(focus)document.getElementById('again').focus();return;}
-const r=rounds[state.round], name=objectNames[r.type];
-const message=state.solved?r.explain:error>=0?'どちらかの印が違います。もう一度、絵を見比べてみましょう。':state.revealed?'同じワンポイントと模様の組を探そう。色は違っても大丈夫。':'上のカードをタップして落としものを確認します。';
-game.innerHTML='<section class="panel"><h2>拾った '+name+' <span class="dot">/</span> '+(state.round+1)+'問目</h2><button id="item" class="picked '+(state.revealed?'':'back')+'" '+(state.revealed?'aria-label="'+name+'の絵：'+accessible(r.item)+'" aria-disabled="true"':'')+'>'+(state.revealed?art(r.type,r.item,true)+'<span><b>'+name+'</b><small>拾ったもの</small></span>':'<span class="cover" aria-hidden="true">✦</span><span><b>タップしてめくる</b><small>まずは落としものから</small></span>')+'</button></section><h2 class="pickhead">どのお店に届ける？</h2><div class="options">'+r.options.map((o,i)=>'<button class="card '+(state.solved?(i===r.correct?'right':'dim'):(i===error?'wrong':''))+'" data-choice="'+i+'" aria-label="'+o[3]+'：'+accessible(o)+'" aria-disabled="'+(!state.revealed||state.solved)+'">'+art(r.type,o,false)+'<strong>'+o[3]+(state.solved&&i===r.correct?' ✓':'')+'</strong></button>').join('')+'</div><div class="footer"><p class="status" role="status">'+message+'</p><button id="next" class="next" '+(state.solved?'':'hidden')+'>'+(state.round===rounds.length-1?'街を見る':'次の落としもの')+'</button></div>';
-document.getElementById('item').onclick=()=>{if(!state.revealed){state.revealed=true;save();render('[data-choice="0"]');}};
-for(const btn of game.querySelectorAll('.card'))btn.onclick=()=>{if(!state.revealed||state.solved)return;const i=Number(btn.dataset.choice);if(i===r.correct){state.solved=true;error=-1;save();render('#next');}else{error=i;render('[data-choice="'+i+'"]');}};
-document.getElementById('next').onclick=()=>{if(!state.solved)return;state.round++;state.solved=false;state.revealed=false;error=-1;save();render('#item');};
-if(focus){const node=game.querySelector(focus);if(node)node.focus({preventScroll:true});}}
-function restart(){state=initial();error=-1;save();render('#item');}reset.onclick=restart;render();
-</script>
-</body></html>
+:root{color-scheme:dark;--bg:#101518;--panel:#151e22;--line:#303f43;--txt:#edf2ec;--dim:#aab9b6;--mint:#c3df99;--a:#89d3d4;--b:#f0c48a}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% -10%,#273631 0%,var(--bg) 57%) fixed;color:var(--txt);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+main{width:min(100%,680px);margin:auto;padding:17px 15px 24px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:9px}
+.mono,.feed-head,.step,.mapcap{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.1em;font-size:11px}
+.mono{color:var(--mint);font-weight:600}.step{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+h1{font-weight:750;letter-spacing:.12em;font-size:clamp(34px,8vw,58px);line-height:1;margin:12px 0 7px}h1 span{font-size:clamp(10px,2.7vw,14px);letter-spacing:.15em;color:var(--dim);margin-left:12px;font-weight:500;white-space:nowrap}
+.intro{font-size:13px;margin:0 0 11px;color:var(--dim);line-height:1.5}
+.feeds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.feed{background:#101619;border:1px solid var(--line);border-radius:9px;overflow:hidden;--channel:var(--a)}.feed:nth-child(2){--channel:var(--b)}
+.feed-head{padding:6px 8px;display:flex;justify-content:space-between;color:var(--channel);gap:4px}.clock{color:#b5c5c1;font-size:10px}.feed canvas{display:block;width:100%;height:auto;aspect-ratio:2.1;background:#192124}
+.feed-foot{text-align:center;font-size:11px;padding:4px 3px 6px;color:var(--txt);background:#1b2428;overflow-wrap:anywhere}
+.board{margin-top:11px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mapcap{margin:0;padding:8px 10px 5px;color:var(--dim);display:flex;justify-content:space-between;gap:5px}.mapcap strong{color:var(--txt);font-weight:500}
+.floor{position:relative;width:min(100%,520px);aspect-ratio:11/7.75;margin:auto;isolation:isolate}svg{display:block;width:100%;height:100%}.pins{position:absolute;inset:0}.pin{position:absolute;transform:translate(-50%,-50%);width:clamp(34px,9vw,44px);height:clamp(34px,9vw,44px);border:0;display:grid;place-items:center;background:transparent;color:var(--txt);cursor:pointer;padding:0;touch-action:manipulation}.pin span{display:grid;place-items:center;height:74%;width:74%;border:1.3px solid #b6c8bc;border-radius:50%;background:#222e30;font:bold 13px ui-monospace,monospace;box-shadow:0 0 0 2px #0e1718}.pin:hover span{background:#414d44}.pin[aria-disabled=true]{cursor:default}.pin.wrong span{background:#432e2f;border-color:#eeadab;color:#ffdddc}.pin.right span{background:var(--mint);color:#152217;border-color:#e0f2bb;box-shadow:0 0 9px #c3df9959}.pin:focus-visible,.action:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.footer{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:48px;margin-top:6px}.status{margin:0;font-size:12px;line-height:1.45;color:var(--dim)}.status.bad{color:#ffb7ad}.status.good{color:#d1eca8}.action{font:inherit;font-size:12px;font-weight:700;white-space:nowrap;background:var(--mint);color:#19221a;border:0;border-radius:7px;padding:10px 12px;min-height:42px;touch-action:manipulation;cursor:pointer}.plain{color:var(--dim);background:transparent;border:1px solid var(--line)}
+.end{border:1px solid var(--line);padding:28px 20px;text-align:center;margin-top:14px;border-radius:10px;background:var(--panel)}.end h2{font-size:25px;letter-spacing:.12em}.end p{color:var(--dim);font-size:14px}[hidden]{display:none!important}
+@media(min-width:560px){main{padding:24px}.feed-foot{font-size:12px}.mapcap{padding:10px 13px 6px}.floor{width:min(100%,480px)}}@media(max-width:370px){main{padding:12px 10px}.clock{font-size:9px}}
+</style></head><body><main>
+<header><span class="mono">夜間監視 / MUSEUM SECURITY</span><span id="step" class="step"></span></header>
+<h1>死角<span>閉館後の美術館</span></h1>
+<p class="intro">同じ瞬間の監視映像２枚。オレンジ色の人物はどこにいた？</p>
+<section id="play">
+<div class="feeds">
+<section class="feed"><div class="feed-head"><strong>CAM A</strong><span class="clock" aria-hidden="true"></span></div><canvas width="336" height="160" role="img"></canvas><div class="feed-foot"></div></section>
+<section class="feed"><div class="feed-head"><strong>CAM B</strong><span class="clock" aria-hidden="true"></span></div><canvas width="336" height="160" role="img"></canvas><div class="feed-foot"></div></section>
+</div>
+<section class="board" aria-label="見取り図"><p class="mapcap"><strong>見取り図</strong><span>灰色の四角＝視界を遮る壁</span></p><div class="floor"><svg viewBox="-.5 0 11 7.75" aria-hidden="true"></svg><div class="pins"></div></div></section>
+<div class="footer"><p id="status" class="status" role="status" aria-live="polite"></p><button type="button" id="next" class="action" hidden>次の現場 →</button></div>
+</section>
+<section class="end" id="end" hidden><div class="mono">CASE FILE CLOSED</div><h2>全４件、特定完了</h2><p>見えない場所も、手がかりになる。</p><button type="button" id="restart" class="action">最初から遊ぶ</button></section>
+</main><script>
+"use strict";
+const W=10,H=7.6,F=.88;
+function lens(c,p) {
+ const a=c[2],fx=Math.cos(a),fy=Math.sin(a), sx=-fy,sy=fx, dx=p[0]-c[0],dy=p[1]-c[1];
+ return [dx*sx+dy*sy,dx*fx+dy*fy,sx,sy,fx,fy];
+}
+function ray(c, vx,vy,r) {
+ let lo=0,hi=Infinity;
+ for(let j=0;j<2;j++){
+  const d=j?vy:vx,p=c[j];
+  if(Math.abs(d)<1e-9) {if(p<r[j]||p>r[j]+r[j+2])return Infinity;continue;}
+  const t=(r[j]-p)/d,u=(r[j]+r[j+2]-p)/d;
+  lo=Math.max(lo,Math.min(t,u));hi=Math.min(hi,Math.max(t,u));
+  if(lo>hi)return Infinity;
+ }
+ return lo;
+}
+function range(c,x,walls){return Math.min(19,...walls.map(r=>ray(c,Math.cos(c[2])-x*Math.sin(c[2]),Math.sin(c[2])+x*Math.cos(c[2]),r)))}
+const R=.38;
+function scan(c,p,walls){
+ const [x,d]=lens(c,p);let n=0;
+ for(let i=0;i<13;i++)if(range(c,(x+R*(i/6-1))/d,walls)>d)n++;
+ return n;
+}
+function band(n){return n===0?0:n===13?2:1;}
+const timecodes=["23:18:06","23:21:43","23:27:51","23:32:17"];
+const cases=[{"cams":[[0,2.5,0.2914567944778671],[10,4,3.141592653589793]],"walls":[[2,4,2,1.5],[7,4,0.5,1.5],[5,2,1.2,1.2]],"points":[[3.25,2.05],[2.25,3.55],[7.75,3.55],[5.75,4.55],[3.25,6.55]],"answer":3},{"cams":[[0,1,0.6804195002705842],[10,5.5,-2.9901358591119265]],"walls":[[3,2.5,1.5,0.8],[6.5,5,0.65,0.65],[7,3,1.5,1.5],[1.5,1,1.2,2]],"points":[[4.25,2.05],[5.75,2.05],[1.75,4.05],[5.75,5.55],[3.25,6.05],[1.75,6.55]],"answer":3},{"cams":[[0,2.5,0.2014567944778671],[10,4,3.231592653589793]],"walls":[[1,2.5,0.8,0.65],[7,4,0.5,0.65],[3.5,5.5,2,1.2],[3.5,3,1.2,2]],"points":[[4.25,1.05],[2.75,2.55],[5.25,2.55],[7.25,3.05],[2.75,4.05],[6.25,4.05],[5.25,5.05]],"answer":1},{"cams":[[0,1,0.6404195002705841],[10,5.5,-2.9501358591119264]],"walls":[[7,1,2,0.65],[6.5,2.5,0.8,1.5],[1,2.5,0.65,1.2],[2.5,1,2,2],[3.5,5.5,1.2,0.65]],"points":[[1.75,2.05],[5.75,2.55],[2.75,3.55],[4.75,4.05],[2.75,5.55],[5.25,5.55],[7.25,6.55]],"answer":3}];
+const $=s=>document.querySelector(s);
+const feeds=[...document.querySelectorAll(".feed")];
+const names=["一部だけ映る","全身が映る","人物は映っていない"];
+const label=n=>names[n===0?2:n===1?0:1];
+const key="museum-blind-spot-v1";
+let current=0, solved=false, wrong=new Set();
+try{const v=JSON.parse(localStorage.getItem(key));if(v&&Number.isInteger(v.current)&&v.current>=0&&v.current<=cases.length){current=v.current;solved=v.solved===true;}}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify({current,solved}));}catch{}}
+function feedback(t,kind=""){const s=$("#status");s.textContent=t;s.className="status "+kind;}
+function paint(canvas,c,p,walls){
+ const g=canvas.getContext("2d"),w=canvas.width,h=canvas.height,mid=h*.51;
+ const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,"#313d42");bg.addColorStop(.5,"#10191e");bg.addColorStop(.51,"#374145");bg.addColorStop(1,"#182225");g.fillStyle=bg;g.fillRect(0,0,w,h);
+ g.strokeStyle="#9eb1ad23";g.lineWidth=1;
+ for(let k=-4;k<=4;k++){g.beginPath();g.moveTo(w*.5+k*5,mid);g.lineTo(w*.5+k*108,h);g.stroke();}
+ for(let j=0;j<7;j++){const y=mid+9*1.4**j;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+ let prev=19;
+ for(let i=0;i<w;i++){
+  const d=range(c,((i+.5)/w*2-1)*F,walls);
+  if(d<19){
+    const top=mid-188/d,bottom=mid+170/d;
+    const base=Math.round(71-d*3),edge=Math.abs(prev-d)>.28?22:0;
+    g.fillStyle="rgb("+(base+edge)+","+(base+10+edge)+","+(base+13+edge)+")";
+    g.fillRect(i,top,1,bottom-top);g.fillStyle="#879d9e";g.fillRect(i,top,1,1);
+    g.fillStyle="#172225";g.fillRect(i,bottom-2,1,2);
+  }
+  prev=d;
+ }
+ const [x,d]=lens(c,p);
+ const screen=x=>((x/d/F+1)*.5)*w;
+ const left=screen(x-R),right=screen(x+R);
+ const base=mid+170/d, top=mid-110/d, body=base-top;
+ if(d>0){
+   g.save();g.beginPath();
+   for(let i=Math.max(0,Math.floor(left));i<Math.min(w,right+1);i++){
+     if(range(c,((i+.5)/w*2-1)*F,walls)>d)g.rect(i,0,1.1,h);
+   }
+   g.clip();g.translate((left+right)/2,top);g.scale((right-left)/2,body);
+   g.fillStyle="#c88d4e";g.beginPath();g.ellipse(0,.112,.46,.105,0,0,Math.PI*2);g.fill();
+   g.fillStyle="#f5ad5f";g.beginPath();g.moveTo(-.42,.24);g.quadraticCurveTo(-.83,.25,-.93,.39);g.lineTo(-1,.63);g.lineTo(-.69,.69);g.lineTo(-.50,.50);g.lineTo(-.46,.68);g.lineTo(.46,.68);g.lineTo(.50,.50);g.lineTo(.69,.69);g.lineTo(1,.63);g.lineTo(.93,.39);g.quadraticCurveTo(.83,.25,.42,.24);g.closePath();g.fill();
+   g.fillStyle="#da9c56";g.fillRect(-.46,.65,.37,.35);g.fillRect(.09,.65,.37,.35);g.restore();
+ }
+ g.fillStyle="#0d151720";for(let j=0;j<h;j+=4)g.fillRect(0,j,w,1);
+ g.strokeStyle="#b2cdc47d";g.lineWidth=1;g.strokeRect(7,7,w-14,h-14);
+}
+function drawMap(level){
+ const {cams,walls,points,answer}=level;const svg=$(".floor svg");const pins=$(".pins");
+ const k=points[answer], colors=["#89d3d4","#f0c48a"];
+ let board='<defs><pattern id="grid" width=".5" height=".5" patternUnits="userSpaceOnUse"><path d="M .5 0 H0 V.5" fill="none" stroke="#354648" stroke-width=".018"/></pattern></defs><rect x="0" y=".22" width="10" height="7.12" rx=".12" fill="#202b2d" stroke="#586c68" stroke-width=".034"/><rect x="0" y=".22" width="10" height="7.12" fill="url(#grid)"/>';
+ if(solved)board+=cams.map((c,i)=>{
+   const d=Math.hypot(k[0]-c[0],k[1]-c[1]);const vx=(k[0]-c[0])/d,vy=(k[1]-c[1])/d;
+   const end=Math.min(d,...walls.map(r=>ray(c,vx,vy,r)));
+   return '<line x1="'+c[0]+'" y1="'+c[1]+'" x2="'+(c[0]+vx*end)+'" y2="'+(c[1]+vy*end)+'" stroke="'+colors[i]+'" stroke-width=".045" stroke-dasharray=".12 .1"/>';
+ }).join("");
+ board+=walls.map(r=>'<rect x="'+r[0]+'" y="'+r[1]+'" width="'+r[2]+'" height="'+r[3]+'" rx=".045" fill="#647474" stroke="#a0aeaa" stroke-width=".035"/><path d="M'+(r[0]+.08)+' '+(r[1]+r[3]-.1)+' h'+(r[2]-.16)+'" stroke="#49595a" stroke-width=".04"/>').join("");
+ board+=cams.map((c,i)=>'<g transform="translate('+c[0]+' '+c[1]+')"><g transform="rotate('+(c[2]*180/Math.PI)+')"><path d="M .21 -.15 L .47 -.23 V .23 L .21 .15" fill="'+colors[i]+'"/></g><circle r=".24" fill="#162124" stroke="'+colors[i]+'" stroke-width=".038"/><text text-anchor="middle" y=".12" font-family="monospace" font-size=".37" font-weight="bold" fill="'+colors[i]+'">'+"AB"[i]+'</text></g>').join("");
+ svg.innerHTML=board;pins.replaceChildren();
+ points.forEach((p,i)=>{
+    const b=document.createElement("button"),s=document.createElement("span");b.type="button";b.className="pin";s.textContent=i+1;b.append(s);b.style.left=((p[0]+.5)/11*100)+"%";b.style.top=(p[1]/7.75*100)+"%";b.setAttribute("aria-label","候補 "+(i+1));b.dataset.index=i;
+    b.addEventListener("click",()=>guess(i));pins.append(b);
+ });
+ updatePins(level);
+}
+function updatePins(level){document.querySelectorAll(".pin").forEach((b,i)=>{b.classList.toggle("wrong",wrong.has(i));b.classList.toggle("right",solved&&i===level.answer);b.setAttribute("aria-disabled",solved||wrong.has(i)?"true":"false");});}
+function display(){
+ const level=cases[current];$("#step").textContent="FILE "+String(Math.min(current+1,cases.length)).padStart(2,"0")+" / 04";$("#play").hidden=!level;$("#end").hidden=!!level;if(!level)return;
+ const t=timecodes[current];
+ feeds.forEach((f,i)=>{const c=level.cams[i],p=level.points[level.answer],n=band(scan(c,p,level.walls));f.querySelector(".clock").textContent=t;const canvas=f.querySelector("canvas");canvas.setAttribute("aria-label","カメラ"+"AB"[i]+"の映像");paint(canvas,c,p,level.walls);f.querySelector(".feed-foot").textContent=label(n);});
+ drawMap(level);result(level);
+}
+function result(level){
+ const next=$("#next");next.hidden=!solved;next.textContent=current+1===cases.length?"結果を見る →":"次の現場 →";
+ if(solved)feedback("地点 "+(level.answer+1)+" で特定。地図の点線は人物の方向へ伸ばした視線です。","good");
+ else feedback("２台の映像と矛盾しない地点をタップ。");
+}
+function guess(i){
+ if(solved||wrong.has(i))return;
+ const l=cases[current];
+ if(i===l.answer){solved=true;save();drawMap(l);result(l);$("#next").focus({preventScroll:true});return;}
+ wrong.add(i);updatePins(l);
+ const checks=l.cams.map((c,k)=>band(scan(c,l.points[i],l.walls))!==band(scan(c,l.points[l.answer],l.walls))?"AB"[k]:"").filter(Boolean);
+ feedback("地点 "+(i+1)+" は映像 "+checks.join("・")+" と矛盾します。","bad");
+}
+$("#next").addEventListener("click",()=>{if(!solved)return;current++;solved=false;wrong.clear();save();display();if(current===cases.length)$("#restart").focus({preventScroll:true});else $(".pin").focus({preventScroll:true});});
+$("#restart").addEventListener("click",()=>{current=0;solved=false;wrong.clear();save();display();$(".pin").focus({preventScroll:true});});
+display();
+</script></body></html>
