@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#132331"><meta name="description" content="絵を見比べて落としものを持ち主に届ける、３問の小さなパズル。">
+<title>夜の落としもの屋</title>
+<style>
+:root{color-scheme:dark;--paper:#f5ecd6;--ink:#142835;--cream:#ffefca;--gold:#f5bc77;--quiet:#c2d7d8;--line:#587782;font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif}*{box-sizing:border-box}
+body{margin:0;color:var(--cream);background:radial-gradient(ellipse at 50% -10%,#2d4c56,#152632 53%,#0c1924);min-height:100vh}main{max-width:540px;margin:auto;padding:22px 18px 34px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}.label{font-size:10px;letter-spacing:.2em;font-weight:800;color:var(--gold)}h1{font-size:clamp(24px,6.2vw,33px);letter-spacing:.04em;margin:3px 0 0;font-family:"Hiragino Mincho ProN","Yu Mincho",Georgia,serif}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff2b6;outline-offset:3px}.reset{background:#233d49;border:1px solid #587782;border-radius:99px;font-size:12px;min-height:44px;padding:0 12px}.street{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#203741;margin-bottom:12px}.street svg{width:100%;display:block;height:78px}.counter{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:7px 12px;font-size:11px;color:var(--quiet);letter-spacing:.09em}.panel{border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px;background:#182f3c}.panel h2,.pickhead{font-size:13px;margin:0 0 8px;letter-spacing:.1em}.pickhead{margin:13px 0 7px}.picked{background:var(--paper);color:var(--ink);border:0;border-radius:11px;width:100%;height:110px;display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;padding:6px 14px;box-shadow:inset 0 0 0 3px #d8c8a4}.picked svg{display:block;width:108px;height:94px;flex:none}.picked b{font-size:14px}.picked small{display:block;font-size:11px;margin-top:5px}.picked.back{background:#24434e;color:var(--cream);box-shadow:inset 0 0 0 2px #8a9d94,inset 0 0 0 5px #24434e,inset 0 0 0 6px #657f80}.cover{color:#ffd19b;font-size:29px}.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.card{border:2px solid transparent;border-radius:13px;background:var(--paper);color:var(--ink);padding:4px 4px 7px;min-width:0;min-height:116px;box-shadow:inset 0 0 0 1px #cdbb96}.card svg{width:100%;max-width:128px;display:block;margin:0 auto}.card strong{font-size:11px;display:block}.card[aria-disabled=true]{cursor:default}.card.wrong{border-color:#db6e60;background:#f4c9b5}.card.right{border-color:#f8c579;background:#ffe4ae;box-shadow:0 0 16px #ffc68055}.card.dim{opacity:.54}.footer{min-height:66px;display:flex;align-items:center;justify-content:space-between;gap:9px;padding-top:8px}.status{margin:0;font-size:12px;color:var(--quiet);line-height:1.5}.next{border:1px solid #ffdfa6;border-radius:11px;background:#f4bd78;color:#1c2930;padding:9px 12px;font-size:12px;font-weight:bold;min-height:44px;white-space:nowrap}.next[hidden]{display:none}.hint{font-size:10px;color:var(--quiet);opacity:.9}.end{text-align:center;padding:26px 14px}.end p{font-size:14px;line-height:1.8}.end .next{margin-top:6px}.dot{color:var(--gold)}@media(min-width:500px){main{padding-top:34px}.street svg{height:95px}.picked{height:124px}.card{min-height:127px}.card strong{font-size:13px}}@media(max-width:350px){main{padding:14px 10px}.options{gap:5px}.picked{height:97px}.picked svg{height:79px;width:90px}}
+</style>
+</head>
+<body><main>
+<header><div><div class="label">THE LOST &amp; FOUND / 体験版</div><h1>夜の落としもの屋</h1></div><button class="reset" id="reset">最初から</button></header>
+<section class="street" aria-label="夜の街"><div id="town"></div><div class="counter"><span>夜の商店街</span><span id="progress"></span></div></section>
+<div id="game"></div>
+<div class="hint">音なし・時間制限なし。途中で閉じても続きから遊べます。</div>
+</main>
+<script>
+'use strict';
+const inks={red:'#a33d47',blue:'#245d82',green:'#477151',cream:'#c89d55'};
+const colors={red:'赤',blue:'青',green:'緑',cream:'からし色'};
+const marks={moon:'三日月',leaf:'葉',drop:'しずく',sun:'太陽'};
+const patterns={stars:'星柄',dots:'水玉',stripe:'しま模様'};
+const objectNames={umbrella:'傘',scarf:'マフラー',pouch:'ポーチ'};
+const rounds=[
+ {type:'umbrella',item:['red','moon','stars'],options:[['red','leaf','stars','花屋'],['blue','moon','stars','喫茶店'],['red','moon','dots','時計屋']],correct:1,explain:'三日月と星柄が両方そろうのは喫茶店。布の色は手がかりではありません。'},
+ {type:'scarf',item:['blue','leaf','stripe'],options:[['red','leaf','stripe','パン屋'],['blue','sun','stripe','花屋'],['green','leaf','dots','本屋']],correct:0,explain:'葉の刺繍としま模様が両方あるのはパン屋のしまい袋です。'},
+ {type:'pouch',item:['green','drop','dots'],options:[['green','moon','dots','古道具店'],['blue','drop','stars','時計屋'],['cream','drop','dots','仕立て屋']],correct:2,explain:'しずくと水玉がそろうのは仕立て屋のケースです。'}
+];
+const svg=(s)=>'<svg viewBox="0 0 120 96" aria-hidden="true">'+s+'</svg>';
+function mark(m,x,y,z=1){const paths={moon:'<path d="M6 -8A10 10 0 1 0 9 5A8 8 0 0 1 6 -8Z"/>',leaf:'<path d="M-8 7Q-12 -8 9 -9Q12 10 -8 7Z"/><path d="M-8 8L4 -4" fill="none" stroke="#f5d58f" stroke-width="1.5"/>',drop:'<path d="M0 -11C-3 -5 -9 0 -9 5A9 9 0 0 0 9 5C9 0 3 -5 0 -11Z"/>',sun:'<circle r="5"/><path d="M0 -10V-7M0 7V10M-10 0H-7M7 0H10M-7 -7L-5 -5M5 5L7 7M-7 7L-5 5M7 -7L5 -5" fill="none" stroke="currentColor" stroke-width="1.7"/>'};return '<g transform="translate('+x+' '+y+') scale('+z+')" color="#213743" fill="currentColor">'+paths[m]+'</g>'; }
+function motif(p,x,y){let out='';for(let i=0;i<3;i++){const xx=x+i*11, yy=y+(i%2)*3;out+=p==='stars'?'<path d="M'+xx+' '+(yy-5)+'v10m-5 -5h10" stroke="#fff1b6" stroke-width="1.8" stroke-linecap="round"/>':p==='dots'?'<circle cx="'+xx+'" cy="'+yy+'" r="3" fill="#fff1b6"/>':'<path d="M'+xx+' '+(yy-5)+'l-3 10" stroke="#fff1b6" stroke-width="3" stroke-linecap="round"/>';}return out;}
+function art(type,o,isItem){const [c,m,p]=o, fill=inks[c];let s='<ellipse cx="60" cy="82" rx="45" ry="5" fill="#d6c9ac"/><path d="M14 29l4 -6m78 15l5 -5m-81 39l4 -5m84 -50l3 -4" stroke="#afc0b7" stroke-width="2" stroke-linecap="round"/>'; 
+if(isItem&&type==='umbrella')s+='<path d="M59 32v39q0 13 13 9q6 -2 6 -8" fill="none" stroke="#27414c" stroke-width="4" stroke-linecap="round"/><path d="M20 53Q26 20 59 19q34 1 41 34q-13 -11 -25 0q-15 -11 -30 0q-13 -11 -25 0Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M59 19q-12 9 -14 34m14 -34q13 11 16 34" fill="none" stroke="#fff3d5" stroke-opacity=".43"/>'+motif(p,49,38);
+else if(isItem&&type==='scarf')s+='<path d="M29 30Q64 11 89 32L80 58L62 59L57 76L35 70L39 51L27 51Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M35 70l-5 9m12 -7l-4 9m11 -7l-3 9m10 -7l-3 8" stroke="'+fill+'" stroke-width="3"/>'+motif(p,48,35);
+else if(isItem)s+='<path d="M27 32Q60 22 92 32L99 63Q99 75 86 76H34Q20 76 21 64Z" fill="'+fill+'" stroke="#273944" stroke-width="2"/><path d="M27 34q35 9 66 0" fill="none" stroke="#f8e1b1" stroke-width="3"/>'+motif(p,49,60);
+else s+='<path d="M23 30l37 -14 37 14v48H23Z" fill="#d4c39f" stroke="#263b43" stroke-width="2"/><path d="M25 34h70" stroke="#263b43" stroke-width="2"/><rect x="36" y="43" width="48" height="20" rx="5" fill="'+fill+'"/>'+motif(p,49,53);
+s+='<circle cx="'+(isItem?87:91)+'" cy="'+(isItem?70:71)+'" r="13" fill="#edc77e" stroke="#273944" stroke-width="1.5"/>'+mark(m,isItem?87:91,isItem?70:71,.82);
+return svg(s);}
+function town(n){let s='<svg viewBox="0 0 500 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="500" height="90" fill="#263f50"/><circle cx="426" cy="18" r="11" fill="#f7d49a"/><circle cx="431" cy="14" r="10" fill="#263f50"/><path d="M20 26h4m50 -13h4m191 11h4m57 -10h4m130 24h4" stroke="#e7c892" stroke-linecap="round"/><path d="M0 75Q105 53 205 73T500 69V90H0Z" fill="#324d58"/>';
+for(let i=0;i<6;i++){const x=18+i*77,y=[39,31,37,28,36,47][i];const active=i<n*2;s+='<path d="M'+x+' 80V'+(y+15)+'l30 -16 29 16v'+(81-y-15)+'Z" fill="'+(i%2?'#375762':'#3c5c66')+'" stroke="#172d3b"/><rect x="'+(x+10)+'" y="'+(y+24)+'" width="12" height="14" rx="2" fill="'+(active?'#ffd688':'#203646')+'"/><rect x="'+(x+36)+'" y="'+(y+24)+'" width="12" height="14" rx="2" fill="'+(active?'#ffd688':'#203646')+'"/>';}
+return s+'<path d="M0 82h500" stroke="#101f2b" stroke-width="7"/></svg>';}
+const key='night-lost-found-sample-v1';
+const initial=()=>({round:0,revealed:false,solved:false});
+let state=initial();
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Number.isInteger(saved.round)&&saved.round>=0&&saved.round<=rounds.length&&typeof saved.revealed==='boolean'&&typeof saved.solved==='boolean')state=saved;}catch(e){}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch(e){}}
+const game=document.getElementById('game'),reset=document.getElementById('reset');
+let error=-1;
+function accessible(o){return colors[o[0]]+'、'+marks[o[1]]+'、'+patterns[o[2]];}
+function render(focus){const completed=Math.min(rounds.length,state.round+(state.solved?1:0));
+document.getElementById('town').innerHTML=town(completed);
+document.getElementById('progress').textContent='お届け '+completed+' / '+rounds.length;
+if(state.round===rounds.length){game.innerHTML='<section class="panel end"><div class="label">ALL FOUND</div><h2>街に灯りがともりました</h2><p>3つの落としものが、持ち主のところへ。</p><button class="next" id="again">もう一度遊ぶ</button></section>';document.getElementById('again').onclick=restart;if(focus)document.getElementById('again').focus();return;}
+const r=rounds[state.round], name=objectNames[r.type];
+const message=state.solved?r.explain:error>=0?'どちらかの印が違います。もう一度、絵を見比べてみましょう。':state.revealed?'同じワンポイントと模様の組を探そう。色は違っても大丈夫。':'上のカードをタップして落としものを確認します。';
+game.innerHTML='<section class="panel"><h2>拾った '+name+' <span class="dot">/</span> '+(state.round+1)+'問目</h2><button id="item" class="picked '+(state.revealed?'':'back')+'" '+(state.revealed?'aria-label="'+name+'の絵：'+accessible(r.item)+'" aria-disabled="true"':'')+'>'+(state.revealed?art(r.type,r.item,true)+'<span><b>'+name+'</b><small>拾ったもの</small></span>':'<span class="cover" aria-hidden="true">✦</span><span><b>タップしてめくる</b><small>まずは落としものから</small></span>')+'</button></section><h2 class="pickhead">どのお店に届ける？</h2><div class="options">'+r.options.map((o,i)=>'<button class="card '+(state.solved?(i===r.correct?'right':'dim'):(i===error?'wrong':''))+'" data-choice="'+i+'" aria-label="'+o[3]+'：'+accessible(o)+'" aria-disabled="'+(!state.revealed||state.solved)+'">'+art(r.type,o,false)+'<strong>'+o[3]+(state.solved&&i===r.correct?' ✓':'')+'</strong></button>').join('')+'</div><div class="footer"><p class="status" role="status">'+message+'</p><button id="next" class="next" '+(state.solved?'':'hidden')+'>'+(state.round===rounds.length-1?'街を見る':'次の落としもの')+'</button></div>';
+document.getElementById('item').onclick=()=>{if(!state.revealed){state.revealed=true;save();render('[data-choice="0"]');}};
+for(const btn of game.querySelectorAll('.card'))btn.onclick=()=>{if(!state.revealed||state.solved)return;const i=Number(btn.dataset.choice);if(i===r.correct){state.solved=true;error=-1;save();render('#next');}else{error=i;render('[data-choice="'+i+'"]');}};
+document.getElementById('next').onclick=()=>{if(!state.solved)return;state.round++;state.solved=false;state.revealed=false;error=-1;save();render('#item');};
+if(focus){const node=game.querySelector(focus);if(node)node.focus({preventScroll:true});}}
+function restart(){state=initial();error=-1;save();render('#item');}reset.onclick=restart;render();
+</script>
+</body></html>
